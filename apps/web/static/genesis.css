@@ -1,0 +1,20 @@
+.nav { display: flex; gap: 14px; font-size: 13px; }
+.nav a, a { color: #a88cf8; text-decoration: none; }
+.nav a.on { color: var(--text); }
+a:hover { text-decoration: underline; }
+.intro, .note, .details, #browser-status { color: var(--dim); }
+.generation { border-top: 1px solid var(--border); padding: 14px 0; }
+.generation h3 { margin: 0 0 8px; font-size: 17px; }
+.details { margin: 4px 0; overflow-wrap: anywhere; }
+.details b { color: var(--text); }
+.details code, .verification li { font-size: 12px; overflow-wrap: anywhere; }
+.buttons, .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.verification { margin-top: 10px; }
+.verification ul { padding-left: 20px; }
+.verification li { margin: 5px 0; }
+.good { color: var(--emerald); }
+#prompt, #temperature { background: #0a0c12; border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 3px; font: inherit; }
+#prompt { flex: 1; min-width: 220px; }
+#temperature { width: 75px; }
+#output { min-height: 80px; white-space: pre-wrap; overflow-wrap: anywhere; background: #090b11; border: 1px solid var(--border); padding: 12px; color: var(--text); }
+@media (max-width: 720px) { .brand small { display: none; } header { align-items: flex-start; gap: 8px; } .nav { flex-wrap: wrap; } }

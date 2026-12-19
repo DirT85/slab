@@ -1,0 +1,22 @@
+{
+  "model": {
+    "vocab_size": 4096,
+    "dim": 768,
+    "n_layers": 12,
+    "n_heads": 12,
+    "ffn_mult": 2.6666666666666665,
+    "max_seq_len": 512,
+    "rope_theta": 10000.0,
+    "dropout": 0.0,
+    "tie_embeddings": true,
+    "arch_id": "slab-dec-v1"
+  },
+  "train": {
+    "steps": 1200,
+    "seq": 512,
+    "lr": 6e-4,
+    "warmup": 120,
+    "eval_every": 100,
+    "ckpt_every": 200
+  }
+}

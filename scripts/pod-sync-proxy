@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Mirror a RunPod pod's /workspace/run/history.jsonl to checkpoints/web235m-pod/ every minute,
+# through the ssh.runpod.io proxy (which only offers an interactive shell, no remote commands).
+#   scripts/pod-sync-proxy POD_USER@ssh.runpod.io
+set -uo pipefail
+target=${1:?POD_USER@ssh.runpod.io}
+root=$(cd "$(dirname "$0")/.." && pwd); dest="$root/checkpoints/web235m-pod"; mkdir -p "$dest"
+while true; do
+  printf 'stty -echo; echo; echo @@BEGIN; cat /workspace/run/history.jsonl 2>/dev/null; echo @@END; exit\n' \
+    | timeout 60 ssh -tt -o BatchMode=yes -o ConnectTimeout=20 "$target" 2>/dev/null | tr -d '\r' \
+    | sed -n '/^@@BEGIN$/,/^@@END$/p' | sed '1d;$d' | grep '^{' > "$dest/.h.tmp"
+  if [ -s "$dest/.h.tmp" ] && ! cmp -s "$dest/.h.tmp" "$dest/history.jsonl"; then mv "$dest/.h.tmp" "$dest/history.jsonl"; fi
+  sleep 60
+done

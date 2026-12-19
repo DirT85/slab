@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLAB — Explore</title>
+<link rel="stylesheet" href="/static/slab.css?v=1221a"><link rel="stylesheet" href="/static/style.css?v=1221a">
+<link rel="stylesheet" href="/static/explore.css?v=1221a">
+</head>
+<body>
+<header class="site-header">
+<pre class="logo" aria-label="SLAB">
+███████╗██╗      █████╗ ██████╗
+██╔════╝██║     ██╔══██╗██╔══██╗
+███████╗██║     ███████║██████╔╝
+╚════██║██║     ██╔══██║██╔══██╗
+███████║███████╗██║  ██║██████╔╝
+╚══════╝╚══════╝╚═╝  ╚═╝╚═════╝</pre>
+<p class="tag">a language model whose brain lives on solana<span class="cursor">█</span></p>
+<pre class="bar" aria-hidden="true">░▒▓█████████████████████████████▓▒░</pre>
+<nav class="top" aria-label="Main navigation"><a href="/">chat</a><a href="/static/chain.html">scan</a><a href="/static/explore.html" class="on" aria-current="page">explore</a><a href="/static/learning.html">learning</a><a href="/static/genesis.html">genesis</a><a href="/static/onchain.html">on-chain</a></nav><script id="navcenter">(()=>{const n=document.querySelector(".site-header .top"),a=n&&n.querySelector(".on");if(a)n.scrollLeft=a.offsetLeft-n.offsetLeft-16;})()</script>
+</header>
+
+<main>
+  <section class="panel wide" id="live-launches-panel">
+    <h2>Live launches <small>· recent Solana mints</small></h2>
+    <details class="feed-info">
+      <summary id="live-status" role="status">Checking recent launches…</summary>
+      <p id="live-coverage"></p>
+    </details>
+    <div id="live-list"></div>
+    <div class="pager" hidden>
+      <button id="previous" type="button">Previous</button>
+      <span class="dim" id="range"></span>
+      <button id="more" type="button">Show more</button>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Network activity <small id="net-meta"></small></h2>
+    <div class="grid">
+      <div><label>Transactions / s</label><b id="n-tps">—</b></div>
+      <div><label>Non-vote / s</label><b id="n-nv">—</b></div>
+      <div><label>Epoch</label><b id="n-epoch">—</b></div>
+      <div><label>Slot</label><b id="n-slot">—</b></div>
+    </div>
+    <canvas id="n-chart" height="120"></canvas>
+  </section>
+
+  <section class="panel">
+    <h2>DEX volume <small id="dex-meta"></small></h2>
+    <div class="grid">
+      <div><label>Yesterday (UTC)</label><b id="d-y">—</b></div>
+      <div><label>7-day total</label><b id="d-7">—</b></div>
+    </div>
+    <canvas id="d-chart" height="120"></canvas>
+  </section>
+
+  <section class="panel wide">
+    <h2>Infrastructure <small>— what SLAB uses, and what it costs (real counters)</small></h2>
+    <div id="helius-credits" class="credit-summary" role="status">Helius credits: checking local ledger…</div>
+    <div id="helius-warnings" class="credit-warnings"></div>
+    <div id="helius-breakdown" hidden><h3>Owner credit ledger · this month</h3><div class="table-scroll"><table><thead><tr><th>Method</th><th>Investigation</th><th>Requests</th><th>Credits</th></tr></thead><tbody></tbody></table></div></div>
+    <div class="grid">
+      <div><label>External cost today</label><b id="i-cost">—</b></div>
+      <div><label>Cache hit rate</label><b id="i-hit">—</b></div>
+      <div><label>Indexed transactions</label><b id="i-tx">—</b></div>
+      <div><label>Index range</label><b id="i-range">—</b></div>
+      <div><label>Database size</label><b id="i-db">—</b></div>
+      <div><label>Disk free</label><b id="i-disk">—</b></div>
+    </div>
+    <table id="providers"><thead><tr><th>Provider</th><th>Status</th><th>Pricing</th><th>Used today</th><th>Left today</th><th>Freshness</th></tr></thead><tbody></tbody></table>
+  </section>
+</main>
+<script type="module" src="/static/explore.js?v=1221a"></script>
+</body>
+</html>

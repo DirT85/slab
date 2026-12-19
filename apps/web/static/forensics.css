@@ -1,0 +1,7 @@
+.graph-layout { margin-top:10px; display:grid; gap:10px; grid-template-columns:minmax(0,1fr); }
+.graph-layout canvas { display:block; width:100%; height:320px; border:1px solid var(--border); background:#080c17; cursor:pointer; }
+.graph-layout aside { border:1px solid var(--border); padding:10px; font-size:12px; max-height:320px; overflow:auto; }
+.legend { margin:8px 0; }
+@media (min-width:720px) {
+  .graph-layout { grid-template-columns:minmax(0,2fr) minmax(0,1fr); }
+}

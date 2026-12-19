@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""SLAB Genesis devnet CLI."""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from packages.genesis.fetch import fetch, generate
+from packages.genesis.pack import canonical, pack_checkpoint
+from packages.genesis.registry import publish_generation, register_generation
+from packages.genesis.rent import quote
+from packages.genesis.rpc import RPC
+from packages.genesis.store import HEADER_SIZE, load_payer, publish_model
+from packages.genesis.tiny import train
+
+
+def main():
+    parser = argparse.ArgumentParser(description="SLAB on Solana devnet")
+    sub = parser.add_subparsers(dest="command", required=True)
+    q = sub.add_parser("quote")
+    q.add_argument("size", type=int, help="model blob bytes")
+    p = sub.add_parser("publish")
+    p.add_argument("--checkpoint", required=True)
+    reg = sub.add_parser("register", help="register exact checkpoint weights on devnet")
+    reg.add_argument("--checkpoint", required=True)
+    v = sub.add_parser("verify")
+    v.add_argument("manifest_address")
+    g = sub.add_parser("generate")
+    g.add_argument("manifest_address")
+    g.add_argument("prompt")
+    t = sub.add_parser("train-tiny")
+    t.add_argument("--source", default="data/processed/tinystories/train.jsonl")
+    t.add_argument("--out", default="/tmp/slab-genesis-tiny/step_000200")
+    t.add_argument("--steps", type=int, default=200)
+    args = parser.parse_args()
+    if args.command == "train-tiny":
+        print(train(Path(args.source), Path(args.out), args.steps))
+        return
+    if args.command == "register":
+        print(json.dumps(register_generation(args.checkpoint), indent=2))
+        return
+    rpc = RPC()
+    if args.command == "quote":
+        print(json.dumps(quote(rpc, args.size), indent=2))
+    elif args.command == "publish":
+        blob, manifest = pack_checkpoint(args.checkpoint)
+        estimate = quote(rpc, len(blob))
+        manifest_bytes = len(canonical(manifest)) + len(manifest["chunks"]) * 70
+        required = estimate["total_lamports"] + rpc.rent(HEADER_SIZE + manifest_bytes) + rpc.rent(HEADER_SIZE + 250)
+        payer = load_payer()
+        balance = rpc.call("getBalance", str(payer.pubkey()))["value"]
+        print(f"model bytes={len(blob)} estimated rent={required} lamports payer={payer.pubkey()} balance={balance}", flush=True)
+        if balance < required + 1_000_000:
+            raise RuntimeError("insufficient devnet SOL; request an airdrop to the printed payer address")
+        address, onchain, rent, sigs = publish_model(rpc, payer, blob, manifest)
+        reg_address, record, reg_rent, reg_sigs = publish_generation(
+            rpc, payer, manifest["generation"], "solana-native", address, manifest["blob_sha256"], manifest["parent"])
+        result = {"manifest_address": address, "registry_address": reg_address,
+                  "blob_bytes": len(blob), "rent_lamports": rent + reg_rent,
+                  "transaction_signatures": sigs + reg_sigs}
+        print(json.dumps(result, indent=2))
+    elif args.command in ("verify", "generate"):
+        model, manifest = fetch(rpc, args.manifest_address)
+        print(json.dumps({"verified": True, "generation": manifest["generation"],
+                          "blob_sha256": manifest["blob_sha256"], "bytes": manifest["blob_size"],
+                          "chunks": len(manifest["chunks"])}))
+        if args.command == "generate":
+            print(generate(model, args.prompt))
+
+
+if __name__ == "__main__":
+    main()

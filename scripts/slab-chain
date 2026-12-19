@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Slow, resumable background holder tracing through SLAB's quota-managed chain router."""
+import argparse
+import json
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from packages.chain.graph import holder_graph  # noqa: E402
+from packages.common import RUN_DIR  # noqa: E402
+
+ADDRESS = re.compile(r"^[1-9A-HJ-NP-Za-km-z]{32,44}$")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="SLAB chain background tracing")
+    sub = parser.add_subparsers(dest="command", required=True)
+    trace = sub.add_parser("trace")
+    trace.add_argument("mint")
+    trace.add_argument("--max-holders", type=int, default=20)
+    trace.add_argument("--steps", type=int, default=40)
+    trace.add_argument("--interval", type=float, default=3.0)
+    trace.add_argument("--background", action="store_true")
+    args = parser.parse_args()
+    if not ADDRESS.fullmatch(args.mint):
+        parser.error("mint must be a Solana address")
+    if not 1 <= args.max_holders <= 20 or not 1 <= args.steps <= 100 or args.interval < 3:
+        parser.error("max-holders 1–20, steps 1–100, and interval at least 3 seconds required")
+    if args.background:
+        RUN_DIR.mkdir(parents=True, exist_ok=True)
+        log_path = RUN_DIR / f"holder-trace-{args.mint}.jsonl"
+        log = log_path.open("a")
+        command = [sys.executable, __file__, "trace", args.mint, "--max-holders", str(args.max_holders),
+                   "--steps", str(args.steps), "--interval", str(args.interval)]
+        process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+        log.close()
+        print(json.dumps({"pid": process.pid, "log": str(log_path)}))
+        return
+    previous = None
+    stalls = 0
+    for step in range(args.steps):
+        answer = holder_graph(args.mint, args.max_holders)
+        coverage = answer.data.get("coverage", {})
+        result = {"step": step + 1, "status": answer.status, "summary": answer.summary,
+                  "coverage": coverage, "observed_at": answer.observed_at}
+        print(json.dumps(result), flush=True)
+        if answer.status == "ok" or not coverage.get("selected_token_accounts"):
+            break
+        progress = (coverage.get("traced"), coverage.get("second_hop_pending"),
+                    tuple((r.get("owner"), r.get("reason")) for r in coverage.get("reasons", [])))
+        stalls = stalls + 1 if progress == previous else 0
+        if stalls >= 3 or any("Tracing paused:" in x for x in answer.limitations):
+            break
+        previous = progress
+        time.sleep(args.interval)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,35 @@
+# environments
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# data, checkpoints, artifacts — never commit
+data/
+checkpoints/
+artifacts/
+experiments/runs/
+*.safetensors
+*.pt
+*.ckpt
+*.bin
+
+# secrets & local state
+.env
+*.key
+*.pem
+slab.db*
+logs/
+*.log
+run/
+
+# misc
+.DS_Store
+node_modules/
+dist/
+docs/ui-shots/
+
+# anvil agent scratch/history — never commit
+.anvil/
+.anvil-history/

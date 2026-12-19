@@ -1,0 +1,23 @@
+:root{--bg:#05060a;--panel:#090d13;--text:#c9f7e4;--dim:#789a8e;--purple:#9945ff;--teal:#00d1ff;--green:#14f195;--yellow:#f5c451;--red:#ff5c7a;--grey:#1d3030;--border:#244038;--violet:var(--purple);--blue:var(--teal);--emerald:var(--green);--line:var(--border)}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-width:0;background:var(--bg);color:var(--text);font:13px/1.55 "JetBrains Mono","Fira Code",ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:20;background:repeating-linear-gradient(to bottom,rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
+a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline;color:var(--green)}
+.site-header{max-width:1200px;margin:auto;padding:14px 16px 8px;border-bottom:1px solid var(--grey)}
+.logo{margin:0;font-size:clamp(10px,3.7vw,19px);line-height:1.1;white-space:pre;overflow:hidden;background:linear-gradient(90deg,var(--purple),var(--teal) 55%,var(--green));background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 6px rgba(153,69,255,.35))}
+.tag{margin:12px 0 5px;color:var(--green);font-size:clamp(17px,4.15vw,20px);line-height:1.45}.bar{margin:0;color:var(--purple);font-size:clamp(11px,4.3vw,20px);line-height:1;letter-spacing:.5px;white-space:pre;overflow:hidden}
+.top{display:flex;gap:0 14px;align-items:center;flex-wrap:wrap;min-width:0;margin-top:13px}.site-header .top{justify-content:flex-start}.top a{display:inline-flex;align-items:center;min-height:40px;color:var(--dim);white-space:nowrap}.top a::before{content:"./"}.top a.on,.top a[aria-current="page"],.top a:hover{color:var(--green)}
+main{min-width:0}.panel,.card,.box{min-width:0;background:var(--panel);border:1px solid var(--grey);border-radius:2px;padding:14px}.panel.wide{grid-column:1/-1}
+h1{font-size:18px;line-height:1.3;color:var(--green);margin:0 0 10px}h2{font:inherit;color:var(--purple);margin:20px 0 10px;overflow-wrap:anywhere}h2::before{content:"--[ "}h2::after{content:" ]----------------"}h2 small{color:var(--dim);font-size:11px}h3{color:var(--teal)}
+.admin-page h2::before,.admin-page h2::after{content:none}
+button,input,textarea,select{font:inherit}button{min-height:40px;padding:8px 13px;border:1px solid var(--green);border-radius:2px;background:#0b1715;color:var(--green);cursor:pointer}button:hover{background:#123126;border-color:var(--teal);color:var(--teal)}button:disabled{opacity:.45;cursor:not-allowed}button.danger,button.warn{border-color:var(--red);color:var(--red)}input,textarea,select{min-height:40px;min-width:0;background:#080e12;color:var(--text);border:1px solid var(--border);border-radius:2px;padding:8px 10px;caret-color:var(--green)}input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+label,.dim,.intro,.note,.details,.legend{color:var(--dim)}.small{font-size:11px}.eof{color:var(--dim)}.cursor{animation:slab-blink 1s steps(1) infinite}@keyframes slab-blink{50%{opacity:0}}
+table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;width:100%;font-size:12px}th,td{padding:7px 9px;text-align:left;border-bottom:1px solid var(--grey)}th{color:var(--dim);font-weight:500}.table-scroll{max-width:100%;overflow-x:auto}.badge{display:inline-block;border:1px solid currentColor;border-radius:2px;padding:2px 7px;font-size:11px;text-transform:uppercase}.badge.ok,.ok,.good{color:var(--green)}.badge.caution,.badge.incomplete,.badge.unknown,.caution,.unknown{color:var(--yellow)}.badge.risk,.badge.unavailable,.badge.error,.risk,.bad{color:var(--red)}
+pre,code{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}img,canvas,svg{max-width:100%}
+@media(max-width:599px){.site-header{padding:14px 14px 8px}.top{flex-wrap:wrap;overflow:visible;gap:0 12px}.top a{min-height:44px}.panel,.card,.box{padding:12px}h2::after{content:" ]----"}}
+@media(prefers-reduced-motion:reduce){.cursor{animation:none!important}body::after{display:none}*,*::before,*::after{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:0s!important}}
+/* one clean line of page links; swipe sideways on phones */
+.site-header .top,.site-header nav.top{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:0 16px;scroll-snap-type:x proximity;mask-image:linear-gradient(90deg,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:24px}
+.site-header .top::-webkit-scrollbar{display:none}
+.site-header .top a{flex:0 0 auto;scroll-snap-align:start}

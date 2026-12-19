@@ -1,0 +1,10 @@
+#!/bin/bash
+cd "$(dirname "$0")/.."
+while systemctl --user is-active -q slab-qa-maker; do sleep 60; done
+.venv/bin/python -m packages.datasets.chat_docs_qa process >> run/qa-maker.log 2>&1
+~/.lmstudio/bin/lms unload --all
+.venv/bin/python - <<'P'
+import json; p='run/autonomy/state.json'; s=json.load(open(p)); s['recipe_rung']=0; s['converged']={}; json.dump(s,open(p,'w'),indent=2)
+P
+rm -f run/autonomy/off_reason.txt
+systemctl --user start slab-autonomy

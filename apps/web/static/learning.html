@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLAB — Learning</title>
+<link rel="stylesheet" href="/static/slab.css?v=1221a"><link rel="stylesheet" href="/static/style.css?v=1221a"><link rel="stylesheet" href="/static/learning.css?v=1221a">
+</head>
+<body>
+<header class="site-header">
+<pre class="logo" aria-label="SLAB">
+███████╗██╗      █████╗ ██████╗
+██╔════╝██║     ██╔══██╗██╔══██╗
+███████╗██║     ███████║██████╔╝
+╚════██║██║     ██╔══██║██╔══██╗
+███████║███████╗██║  ██║██████╔╝
+╚══════╝╚══════╝╚═╝  ╚═╝╚═════╝</pre>
+<p class="tag">a language model whose brain lives on solana<span class="cursor">█</span></p>
+<pre class="bar" aria-hidden="true">░▒▓█████████████████████████████▓▒░</pre>
+<nav class="top" aria-label="Main navigation"><a href="/">chat</a><a href="/static/chain.html">scan</a><a href="/static/explore.html">explore</a><a href="/static/learning.html" class="on" aria-current="page">learning</a><a href="/static/genesis.html">genesis</a><a href="/static/onchain.html">on-chain</a></nav><script id="navcenter">(()=>{const n=document.querySelector(".site-header .top"),a=n&&n.querySelector(".on");if(a)n.scrollLeft=a.offsetLeft-n.offsetLeft-16;})()</script>
+</header>
+<main class="learn">
+  <section class="card" id="now"><h2>Right now</h2><div id="now-body">Loading…</div></section>
+  <section class="card" id="pre" hidden><h2>Big English training</h2>
+    <div id="pre-runs"></div>
+    <p class="hint">Reading billions of words of educational web text (FineWeb-Edu). Loss goes down as SLAB learns English.</p>
+  </section>
+  <section class="card" id="live" hidden><h2>Studying</h2>
+    <div class="bar"><div id="bar-fill"></div></div>
+    <div id="live-text"></div>
+    <svg id="curve" viewBox="0 0 300 90" preserveAspectRatio="none" aria-label="Training loss over steps"></svg>
+    <p class="hint">Line = training loss (lower is better). Dots = test score on unseen pages.</p>
+  </section>
+  <section class="card" id="material"><h2>Study material</h2><p class="hint">Helper AI models write practice chats; SLAB studies them on the home GPU. New chats join the pile a few times a day.</p><div id="material-body">Loading…</div></section>
+  <section class="card"><h2>Current brain</h2><div id="accepted"></div></section>
+  <section class="card"><h2>Study sessions</h2><p class="hint">Each session: a short chat lesson, then tests. It is kept only if chat gets better (lower numbers) and it passes the 50-question report card. Red = worse than the live brain.</p><div id="cycles"></div></section>
+  <section class="card"><h2>Log</h2><ul id="events"></ul></section>
+</main>
+<script src="/static/learning.js?v=1221a" defer></script>
+</body></html>

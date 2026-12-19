@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLAB — brain on Solana</title>
+<link rel="stylesheet" href="/static/slab.css?v=1221a"><link rel="stylesheet" href="/static/onchain.css?v=1221a">
+</head>
+<body>
+<div class="crt">
+<header class="site-header">
+<pre class="logo" aria-label="SLAB">
+███████╗██╗      █████╗ ██████╗
+██╔════╝██║     ██╔══██╗██╔══██╗
+███████╗██║     ███████║██████╔╝
+╚════██║██║     ██╔══██║██╔══██╗
+███████║███████╗██║  ██║██████╔╝
+╚══════╝╚══════╝╚═╝  ╚═╝╚═════╝</pre>
+<p class="tag">a language model whose brain lives on solana<span class="cursor">█</span></p>
+<pre class="bar" aria-hidden="true">░▒▓█████████████████████████████▓▒░</pre>
+<nav class="top" aria-label="Main navigation"><a href="/">chat</a><a href="/static/chain.html">scan</a><a href="/static/explore.html">explore</a><a href="/static/learning.html">learning</a><a href="/static/genesis.html">genesis</a><a href="/static/onchain.html" class="on" aria-current="page">on-chain</a></nav><script id="navcenter">(()=>{const n=document.querySelector(".site-header .top"),a=n&&n.querySelector(".on");if(a)n.scrollLeft=a.offsetLeft-n.offsetLeft-16;})()</script>
+</header>
+<section class="card proof-card" aria-labelledby="proof-title">
+  <div class="proof-heading"><h1 id="proof-title">SLAB, rebuilt from Solana</h1><span>devnet</span></div>
+  <div id="proof" aria-live="polite">Checking rebuild status…</div>
+  <div class="term">
+    <h3>Talk to the on-chain brain</h3>
+    <p class="dim">raw brain only: no web lookups, no live data, so it's dumber than the main chat</p>
+    <div id="term-out" role="log"></div>
+    <form id="term-form" class="prompt">
+      <input id="term-in" maxlength="2000" aria-label="Message the rebuilt brain" autocomplete="off" placeholder="Waiting for verification…" required disabled>
+      <button id="term-send" disabled>Send</button>
+    </form>
+  </div>
+</section>
+<h2>--[ status ]----------------------</h2>
+<pre id="status" class="kv">connecting to devnet…</pre>
+<div id="progress" class="progress" hidden><div class="fill"></div></div>
+<p id="progress-txt" class="dim"></p>
+
+<h2>--[ pieces ]----------------------</h2>
+<p class="legend"><span class="sw s0"></span>not sent <span class="sw s1"></span>sent, waiting <span class="sw s2"></span>on solana</p>
+<div id="grid" class="grid" role="list"></div>
+<pre id="detail" class="detail dim">tap a box to see what it holds</pre>
+
+<h2>--[ how it works ]----------------</h2>
+<ol class="steps">
+  <li>SLAB's brain is squeezed to 8-bit numbers and cut into ~1 KB pieces.</li>
+  <li>Each piece is written into its own Solana transaction, stored in the ledger.</li>
+  <li>A small on-chain map lists every piece and its fingerprint.</li>
+  <li>Anyone can read the pieces back, check every fingerprint, rebuild the brain and talk to it.</li>
+</ol>
+
+<p class="dim small">network: solana devnet · data read from SLAB's upload log · links open solana explorer</p>
+<h2 class="eof">--[ EOF ]--------------------------</h2>
+</div>
+<script type="module" src="/static/onchain.js?v=1221a"></script>
+</body>
+</html>

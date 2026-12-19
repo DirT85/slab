@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talk to SLAB</title>
+<link rel="stylesheet" href="/static/slab.css?v=1221b"><link rel="stylesheet" href="/static/style.css?v=1221b"><link rel="stylesheet" href="/static/chat.css?v=1221b">
+</head>
+<body class="chat-body">
+<header class="site-header">
+<pre class="logo" aria-label="SLAB">
+███████╗██╗      █████╗ ██████╗
+██╔════╝██║     ██╔══██╗██╔══██╗
+███████╗██║     ███████║██████╔╝
+╚════██║██║     ██╔══██║██╔══██╗
+███████║███████╗██║  ██║██████╔╝
+╚══════╝╚══════╝╚═╝  ╚═╝╚═════╝</pre>
+<p class="tag">a language model whose brain lives on solana<span class="cursor">█</span></p>
+<pre class="bar" aria-hidden="true">░▒▓█████████████████████████████▓▒░</pre>
+<nav class="top" aria-label="Main navigation"><a href="/" class="on" aria-current="page">chat</a><a href="/static/chain.html">scan</a><a href="/static/explore.html">explore</a><a href="/static/learning.html">learning</a><a href="/static/genesis.html">genesis</a><a href="/static/onchain.html">on-chain</a></nav>
+</header>
+<main class="chat-page">
+  <div class="intro"><h1>Talk to SLAB</h1><p>Ask about Solana or talk to the local model.</p></div>
+  <div class="example-prompts" aria-label="Example prompts">
+    <button type="button" data-prompt="How busy is Solana right now?">Network activity</button>
+    <button type="button" data-prompt="What was Solana's DEX volume yesterday?">DEX volume</button>
+    <button type="button" data-prompt="What can you do?">Meet SLAB</button>
+  </div>
+  <div id="conversation" class="conversation" role="log" aria-live="polite">
+    <div class="welcome">SLAB is ready. Try a prompt, or ask a Solana question.</div>
+  </div>
+  <form id="compose"><label for="message" class="sr-only">Message</label><textarea id="message" rows="2" maxlength="2000" placeholder="Message SLAB…" required></textarea><button id="send" type="submit">Send</button></form>
+  <p class="footnote">SLAB’s neural replies come from the local checkpoint. Chain facts are produced by separate read-only tools. SLAB is a small AI and can be wrong. Nothing here is financial advice. Chats are saved for 7 days to improve SLAB, so don’t share private info.</p>
+</main>
+<script src="/static/chat.js?v=1221b" defer></script>
+</body></html>

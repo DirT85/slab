@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLAB — Token Bubble Map</title><link rel="stylesheet" href="/static/slab.css?v=1221a"><link rel="stylesheet" href="/static/style.css?v=1221a"><link rel="stylesheet" href="/static/bubble.css?v=1221a"></head>
+<body><header class="site-header">
+<pre class="logo" aria-label="SLAB">
+███████╗██╗      █████╗ ██████╗
+██╔════╝██║     ██╔══██╗██╔══██╗
+███████╗██║     ███████║██████╔╝
+╚════██║██║     ██╔══██║██╔══██╗
+███████║███████╗██║  ██║██████╔╝
+╚══════╝╚══════╝╚═╝  ╚═╝╚═════╝</pre>
+<p class="tag">a language model whose brain lives on solana<span class="cursor">█</span></p>
+<pre class="bar" aria-hidden="true">░▒▓█████████████████████████████▓▒░</pre>
+<nav class="top" aria-label="Main navigation"><a href="/">chat</a><a href="/static/chain.html" class="on" aria-current="page">scan</a><a href="/static/explore.html">explore</a><a href="/static/learning.html">learning</a><a href="/static/genesis.html">genesis</a><a href="/static/onchain.html">on-chain</a></nav><script id="navcenter">(()=>{const n=document.querySelector(".site-header .top"),a=n&&n.querySelector(".on");if(a)n.scrollLeft=a.offsetLeft-n.offsetLeft-16;})()</script>
+</header>
+<main><section class="panel wide"><h1>Solana token bubble map</h1><p>Investigate a Solana token mint, including newly discovered launches. Bubbles show holder wallets and verified first-SOL funding links. Shared funding does not establish common ownership.</p>
+<form id="bubble-form"><input id="mint" autocomplete="off" spellcheck="false" aria-label="Token mint address" placeholder="Paste a Solana token mint"><button>Map token</button></form>
+<div id="message" role="status"></div></section>
+<section class="panel wide"><h2>Recent Solana launches</h2><p>The existing public RPC feed samples recent Pump transactions. Choose a mint to map its holders.</p><button type="button" id="load-launches">Load recent launches</button><div id="launch-status" role="status"></div><div id="launch-list"></div></section>
+<section class="panel wide" id="result" hidden aria-label="Holder wallets and funding connections"></section></main>
+<script type="module" src="/static/bubble.js?v=1221a"></script></body></html>

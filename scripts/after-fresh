@@ -1,0 +1,8 @@
+#!/bin/bash
+# when the fresh lesson ends: score it and the live brain on the same day's report card
+cd "$(dirname "$0")/.."
+while systemctl --user is-active -q slab-fresh; do sleep 60; done
+for c in checkpoints/sft_trial/chat_fresh1/step_007000 checkpoints/sft_trial/chat_fresh1/step_003500 checkpoints/accepted/gen_chat_400m; do
+  [ -d "$c" ] && scripts/slab report-card "$c" --out "run/report_card/fresh_$(echo $c | tr / _).json" >> run/fresh.log 2>&1
+done
+echo "Fresh lesson finished; report cards written (see run/report_card/fresh_*). Waiting for review before going live." > run/autonomy/off_reason.txt

@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Morning hand-off for the rented H100: after the big pretrain finishes, download the base brain,
+# give it its chat lesson ON THE POD (fast), download the chat brain, then STOP the pod.
+#   scripts/pod-sft IP PORT POD_ID STOP_BY_UTC   (e.g. 2026-12-17T14:50:00Z)
+# Safety: the base brain is downloaded and size-verified before anything else; the pod is stopped
+# by STOP_BY no matter what happens (money runs out shortly after). Key: ~/.config/slab/runpod.key.
+set -uo pipefail
+ip=$1; port=$2; pod=$3; stop_by=$(date -d "$4" +%s)
+root=$(cd "$(dirname "$0")/.." && pwd)
+export POD_DEST=web400m-pod
+S=(ssh -p "$port" -o ConnectTimeout=20 -o BatchMode=yes -o ServerAliveInterval=30 "root@$ip")
+log() { echo "$(date -u +%FT%TZ) $*"; }
+left() { echo $(( stop_by - $(date +%s) )); }
+stop_pod() {
+  resp=$(curl -s -m 30 -X POST -H "Authorization: Bearer $(cat ~/.config/slab/runpod.key)" \
+    -H 'Content-Type: application/json' "https://api.runpod.io/v2/pods/$pod/action" -d '{"action":"stop"}')
+  log "stop requested: $(echo "$resp" | head -c 160)"
+  sleep 30
+  log "pod status: $(curl -s -m 30 -H "Authorization: Bearer $(cat ~/.config/slab/runpod.key)" \
+    "https://api.runpod.io/v2/pods/$pod" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("status"))')"
+}
+# hard stop no matter what
+( while [ "$(left)" -gt 0 ]; do sleep 30; done; log "STOP_BY reached"; stop_pod ) &
+watchdog=$!
+
+# 1) wait for pretraining to finish (budget ends ~13:20Z); nudge it to stop 60 min before STOP_BY
+until "${S[@]}" 'grep -q "^== done" /workspace/logs-run.out' 2>/dev/null || [ "$(left)" -lt 3600 ]; do sleep 60; done
+if ! "${S[@]}" 'grep -q "^== done" /workspace/logs-run.out'; then
+  log "pretrain still running: asking it to checkpoint and stop"
+  "${S[@]}" 'kill -TERM $(pgrep -f "^python -m apps.pretrain.train") 2>/dev/null; for i in $(seq 60); do grep -q "^== done" /workspace/logs-run.out && break; sleep 5; done'
+fi
+log "pretrain finished"
+
+# 2) download + verify the base brain (the thing we paid for)
+base_ok=0
+for try in 1 2 3; do
+  "$root/scripts/pod" fetch "$ip" "$port" || { log "fetch failed (try $try)"; sleep 30; continue; }
+  dir=$("${S[@]}" 'ls -d /workspace/run/step_* | tail -1'); name=$(basename "$dir")
+  remote=$("${S[@]}" "du -sb --exclude=meta.json '$dir' | cut -f1")
+  local_=$(du -sb --exclude=meta.json "$root/checkpoints/$POD_DEST/$name" | cut -f1)
+  log "verify base $name remote=$remote local=$local_"
+  [ -n "$remote" ] && [ "$remote" = "$local_" ] && { base_ok=1; break; }
+done
+[ "$base_ok" = 1 ] || log "WARNING: base download not verified (will still try the lesson)"
+base_dir=$("${S[@]}" 'ls -d /workspace/run/step_* | tail -1')
+
+# 3) wait for the overnight Q&A maker (ends 08:00 local), then build its dataset and free the GPU
+while systemctl --user is-active -q slab-qa-maker && [ "$(left)" -gt 2700 ]; do sleep 30; done
+systemctl --user stop slab-qa-maker 2>/dev/null
+cd "$root" && .venv/bin/python -m packages.datasets.chat_docs_qa process && log "docs Q&A built: $(wc -l < data/processed/chat_docs_qa/train.jsonl) train"
+~/.lmstudio/bin/lms unload --all >/dev/null 2>&1 && log "helper model unloaded"
+
+# 4) send code + chat data, run the lesson on the pod (hard cap 40 min)
+"$root/scripts/pod" send "$ip" "$port" >/dev/null
+tar -C "$root" -czf - data/processed/{chat_oasst,chat_dolly,chat_oasst1,chat_slab,chat_docs_qa,chat_math,tinystories,solana_docs} \
+  | "${S[@]}" 'tar -C /workspace/slab -xzf -' && log "data sent"
+cap=$(( $(left) - 1500 )); [ "$cap" -gt 2400 ] && cap=2400
+log "chat lesson starting (cap ${cap}s) from $base_dir"
+"${S[@]}" "cd /workspace/slab && timeout $cap python -m apps.trainer.train --run chat_sft400 --ckpt-dir /workspace/sft \
+  --objective chat --steps 4000 --profile chat_sft_h100 --seq 512 --warmup 100 --lr 1e-4 --eval-every 1000 \
+  --ckpt-every 1000 --resume-from '$base_dir' > /workspace/sft.log 2>&1; echo rc=\$?; tail -3 /workspace/sft.log"
+
+# 5) download the chat brain (weights + meta + tokenizer; skip optimizer state to save disk)
+sdir=$("${S[@]}" 'ls -d /workspace/sft/chat_sft400/step_* 2>/dev/null | tail -1')
+if [ -n "$sdir" ]; then
+  dest="$root/checkpoints/sft_trial/chat_sft400/$(basename "$sdir")"; mkdir -p "$dest"
+  "${S[@]}" "tar -C '$sdir' --exclude=state.pt -cf - ." | tar -C "$dest" -xf -
+  "${S[@]}" 'cat /workspace/sft/chat_sft400/history.jsonl' > "$root/checkpoints/sft_trial/chat_sft400/history.jsonl"
+  python3 - "$dest" <<'EOF'
+import json, sys, pathlib
+d = pathlib.Path(sys.argv[1]); m = json.loads((d / "meta.json").read_text())
+m["tokenizer_path"] = str(d / m["tokenizer_file"]); (d / "meta.json").write_text(json.dumps(m, indent=2))
+print("chat brain at", d, "step", m.get("step"))
+EOF
+  log "chat brain downloaded: $dest"
+else
+  log "no chat checkpoint on the pod"
+fi
+
+# 6) stop the pod now (don't wait for the watchdog)
+stop_pod
+kill "$watchdog" 2>/dev/null
+echo POD_SFT_DONE

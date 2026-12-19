@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""slab — project control CLI.
+
+ledger-rebuild [--upload-id ID] rebuilds a completed devnet upload locally.
+ledger-fetch and ledger-chat accept --rpc helius for faster devnet reads.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PY = Path(os.environ.get("SLAB_PYTHON", ROOT / ".venv" / "bin" / "python"))
+if PY.exists() and Path(sys.executable).resolve() != PY.resolve():
+    os.execv(str(PY), [str(PY), __file__, *sys.argv[1:]])
+sys.path.insert(0, str(ROOT))
+from packages.common import RUN_DIR  # honors SLAB_RUN_DIR
+API = "http://127.0.0.1:8000"
+
+
+def _pidfile(name): return RUN_DIR / f"{name}.pid"
+def _logfile(name): return RUN_DIR / f"{name}.log"
+
+
+def _running(name):
+    pf = _pidfile(name)
+    if not pf.exists(): return None
+    pid = int(pf.read_text().strip())
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            if f.read().split()[2] == "Z": raise ProcessLookupError()  # zombie counts as gone
+        os.kill(pid, 0); return pid
+    except (ProcessLookupError, FileNotFoundError): pf.unlink(missing_ok=True); return None
+
+
+def _spawn(name, cmd):
+    RUN_DIR.mkdir(exist_ok=True)
+    if _running(name): print(f"{name} already running (pid {_running(name)})"); return
+    log = open(_logfile(name), "ab")
+    p = subprocess.Popen(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, start_new_session=True, env={**os.environ, "PYTHONUNBUFFERED": "1"})
+    _pidfile(name).write_text(str(p.pid))
+    print(f"{name} started (pid {p.pid}), log: {_logfile(name)}")
+
+
+def cmd_doctor():
+    from packages.telemetry.gpu import gpu_stats
+    import torch
+    g = gpu_stats()
+    print("python:", sys.version.split()[0], f"({PY})")
+    print("torch:", torch.__version__, "cuda available:", torch.cuda.is_available())
+    if g.get("available"):
+        print(f"GPU: {g.get('name')} driver {g.get('driver')}")
+        print(f"  util {g.get('util_pct')}%  temp {g.get('temp_c')}C  power {g.get('power_w')}W")
+        print(f"  vram {g.get('vram_used_mb')}/{g.get('vram_total_mb')} MB")
+    else:
+        print("GPU: NVML unavailable:", g.get("error"))
+    from packages.common import sha256_file
+    tok = ROOT / "artifacts" / "tokenizer" / "slab-bpe-4096.json"
+    print("tokenizer:", f"{sha256_file(tok)[:16]}…" if tok.exists() else "MISSING (run: python -m packages.tokenizer.bpe)")
+    for name in ("api", "trainer"):
+        pid = _running(name)
+        print(f"{name}: {'running pid ' + str(pid) if pid else 'stopped'}")
+
+
+def cmd_start():
+    _spawn("api", [str(PY), "-m", "uvicorn", "apps.api.server:APP", "--host", "127.0.0.1", "--port", "8000"])
+    print(f"dashboard: {API}  (binds localhost only; use Tailscale/SSH tunnel for remote)")
+
+
+def cmd_stop():
+    for name in ("trainer", "api"):
+        pid = _running(name)
+        if pid: os.kill(pid, 15); print(f"{name} stopped (pid {pid})")
+        else: print(f"{name}: not running")
+
+
+def cmd_status():
+    try:
+        with urllib.request.urlopen(f"{API}/status", timeout=3) as r: s = json.load(r)
+        m = s.get("checkpoint_meta") or {}
+        print(json.dumps({"api": "up", "trainer_pid": s.get("trainer_pid"), "generation": s.get("generation"),
+                          "step": s.get("step"), "train_loss": s.get("train_loss"), "val_loss": s.get("val_loss"),
+                          "gpu_temp_c": (s.get("gpu") or {}).get("temp_c")}, indent=2))
+    except Exception as e:
+        print("api down:", e)
+
+
+def cmd_logs(name="api", n="40"):
+    lf = _logfile(name)
+    if not lf.exists(): print("no log yet"); return
+    subprocess.run(["tail", "-n", str(n), str(lf)])
+
+
+def cmd_train(*rest):
+    import argparse as _ap
+    p = _ap.ArgumentParser(prog="slab train")
+    p.add_argument("--run", default="m1")
+    p.add_argument("--config", default=None)
+    p.add_argument("--preset", default="g0000")
+    p.add_argument("--steps", default="2000")
+    p.add_argument("--profile", default="balanced")
+    p.add_argument("--seq", default=None)
+    p.add_argument("--resume", action="store_true")
+    a = p.parse_args(rest)
+    cmd = [str(PY), "-m", "apps.trainer.train", "--run", a.run, "--preset", a.preset,
+           "--steps", a.steps, "--profile", a.profile]
+    if a.config: cmd += ["--config", a.config]
+    if a.seq: cmd += ["--seq", a.seq]
+    if a.resume: cmd += ["--resume"]
+    if _running("trainer"): print("trainer already running (pid %s)" % _running("trainer")); return
+    RUN_DIR.mkdir(exist_ok=True)
+    log = open(_logfile(a.run), "ab")
+    proc = subprocess.Popen(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+                            start_new_session=True, env={**os.environ, "PYTHONUNBUFFERED": "1"})
+    _pidfile("trainer").write_text(str(proc.pid))
+    # register in runs.json (same shape the API writes) so /status sees it live
+    runs = json.loads((RUN_DIR / "runs.json").read_text()) if (RUN_DIR / "runs.json").exists() else {}
+    runs[a.run] = {"pid": proc.pid, "started": time.time(), "steps": int(a.steps), "profile": a.profile}
+    (RUN_DIR / "runs.json").write_text(json.dumps(runs, indent=2))
+    print(f"trainer started (pid {proc.pid}), run {a.run}, log: {_logfile(a.run)}")
+
+
+def cmd_generate(prompt="Once upon a time", n="80"):
+    body = json.dumps({"prompt": prompt, "max_new_tokens": int(n)}).encode()
+    req = urllib.request.Request(f"{API}/generate", data=body, headers={"content-type": "application/json"})
+    print(json.load(urllib.request.urlopen(req))["text"])
+
+
+def cmd_ledger(command, *rest):
+    import argparse
+    p = argparse.ArgumentParser(prog=f"slab {command}")
+    if command == "ledger-rebuild":
+        from packages.genesis.rebuild import RebuildError, rebuild
+        p.description = "Rebuild a completed upload using Helius devnet credits. Run manually only."
+        p.add_argument("--upload-id", help="Upload ID (defaults to the newest upload)")
+        args = p.parse_args(rest)
+        try:
+            print(json.dumps(rebuild(args.upload_id), indent=2))
+        except RebuildError as exc:
+            p.error(str(exc))
+        except (OSError, KeyError, TypeError, ValueError):
+            p.error("Cannot read upload metadata or write the rebuild proof.")
+        return
+    p.add_argument("--rpc", help="Devnet RPC URL or 'helius' for the configured Helius devnet endpoint")
+    if command == "ledger-publish":
+        p.add_argument("--checkpoint", required=True)
+        p.add_argument("--dry-run", action="store_true")
+        p.add_argument("--max-sol", type=float, default=2.0)
+    else:
+        p.add_argument("manifest_address")
+        if command == "ledger-fetch":
+            p.add_argument("--out", required=True)
+            p.add_argument("--workers", type=int, default=32)
+        else:
+            p.add_argument("prompt")
+            p.add_argument("--out", default=None)
+            p.add_argument("--tokens", type=int, default=40)
+    a = p.parse_args(rest)
+    try:
+        _run_ledger(command, a)
+    except Exception:
+        if a.rpc == "helius":
+            p.error("Helius devnet operation failed. Check access, credits and ledger data.")
+        raise
+
+
+def _run_ledger(command, a):
+    from packages.genesis.ledger import chat, fetch, publish, rpc_for
+    rpc = rpc_for(a.rpc)
+    if command == "ledger-publish":
+        print(json.dumps(publish(Path(a.checkpoint), rpc=rpc, dry_run=a.dry_run, max_sol=a.max_sol), indent=2))
+    elif command == "ledger-fetch":
+        _, manifest, _, elapsed = fetch(a.manifest_address, rpc=rpc, out=a.out, workers=a.workers)
+        print(json.dumps({"manifest": manifest, "seconds": elapsed, "checkpoint": a.out}, indent=2))
+    else:
+        print(chat(a.manifest_address, a.prompt, rpc=rpc, out=a.out, tokens=a.tokens))
+
+
+CHAT_PROBE_PROMPTS = [
+    "What is Solana?", "What is a wallet?", "How do I stay safe from rug pulls?",
+    "Hi, who are you?", "What is a token?", "What does a validator do?",
+    "How can I keep my private key safe?", "What is a blockchain?",
+    "Can you explain transaction fees?", "What should I check before buying a new token?",
+]
+
+
+def cmd_chat_probe(*rest):
+    import argparse
+    from packages.inference.generate import SlabGenerator
+    p = argparse.ArgumentParser(prog="slab chat-probe")
+    p.add_argument("checkpoint")
+    p.add_argument("--device", default="cuda")
+    p.add_argument("--max-new-tokens", type=int, default=64)
+    p.add_argument("--no-lookup", action="store_true", help="skip the knowledge lookup (raw model)")
+    a = p.parse_args(rest)
+    from packages.knowledge.retrieve import grounded_prompt, lookup
+    generator = SlabGenerator(Path(a.checkpoint), device=a.device)
+    for question in CHAT_PROBE_PROMPTS:
+        passage = None if a.no_lookup else lookup(question)
+        response = generator.sample(grounded_prompt(question, passage),
+                                       max_new_tokens=a.max_new_tokens, temperature=0, stop="\nUser:")
+        print(json.dumps({"question": question, "looked_up": passage.title if passage else None,
+                          "answer": response.text.strip()}, ensure_ascii=False), flush=True)
+
+
+def cmd_report_card(*rest):
+    """slab report-card CKPT [--out FILE]: 50 everyday questions, auto-graded (see packages/evaluation/report_card.py)."""
+    import argparse
+    from packages.evaluation.report_card import run
+    p = argparse.ArgumentParser(prog="slab report-card")
+    p.add_argument("checkpoint")
+    p.add_argument("--device", default="cuda")
+    p.add_argument("--out", default=None)
+    a = p.parse_args(rest)
+    r = run(Path(a.checkpoint), device=a.device, out=Path(a.out) if a.out else None)
+    for row in r["rows"]:
+        if row["score"] < 5:
+            failed = ",".join(k for k, v in row["checks"].items() if not v)
+            print(f"  {row['score']}/5 [{failed}] {row['question']} -> {row['answer'][:110]!r}")
+    print(json.dumps({"score": r["score"], "per_check": r["per_check"], "questions": r["questions"]}))
+
+
+def cmd_adopt_base(*rest):
+    """slab adopt-base <checkpoint_dir> [--dry-run]: adopt a new base if better on Solana bits/char."""
+    import argparse as _ap
+    p = _ap.ArgumentParser(prog="slab adopt-base")
+    p.add_argument("checkpoint")
+    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--device", default=None)
+    a = p.parse_args(rest)
+    from packages.autonomy.adopt import adopt_base
+    print(json.dumps(adopt_base(Path(a.checkpoint), dry_run=a.dry_run, device=a.device), indent=2))
+
+
+def cmd_autonomy(*rest):
+    import argparse as _ap
+    p = _ap.ArgumentParser(prog="slab autonomy")
+    p.add_argument("action", choices=["start", "stop", "pause", "resume", "once", "status", "report", "converge"])
+    p.add_argument("--force", action="store_true", help="ignore resource guards (once)")
+    p.add_argument("--interval", type=int, default=None, help="cycle interval override (minutes)")
+    p.add_argument("--objective", default=None, help="objective id for converge (default: current)")
+    p.add_argument("--stop", action="store_true", help="pause: also stop a running candidate at its next checkpoint")
+    a = p.parse_args(rest)
+    if a.action == "start":
+        _spawn("autonomy", [str(PY), "-m", "apps.autonomy"] +
+               (["--interval", str(a.interval)] if a.interval else []))
+    elif a.action == "stop":
+        pid = _running("autonomy")
+        if pid: os.kill(pid, 15); print(f"autonomy stopped (pid {pid})")
+        else: print("autonomy: not running")
+    elif a.action in ("pause", "resume"):
+        from packages.autonomy.state import pause, resume
+        if a.action == "pause":
+            pause(stop=a.stop)
+            print("autonomy paused (learning cycles halted)" + ("; running candidate stops at next checkpoint" if a.stop else ""))
+        else:
+            resume()
+            print("autonomy resumed")
+    elif a.action == "once":
+        from apps.autonomy import run_once
+        print(json.dumps(run_once(force=a.force), indent=2))
+    elif a.action == "status":
+        st = json.loads((RUN_DIR / "autonomy" / "state.json").read_text()) if (RUN_DIR / "autonomy" / "state.json").exists() else {}
+        print(json.dumps({k: st.get(k) for k in ("enabled", "paused", "pause_reason", "accepted", "metrics", "next_run_at")}, indent=2))
+    elif a.action == "report":
+        rep = RUN_DIR / "autonomy" / "report.json"
+        if rep.exists():
+            print(rep.read_text())
+        else:
+            print("no report yet")
+    elif a.action == "converge":
+        # admin: mark an objective converged. Refuses while a cycle is locked.
+        import fcntl
+        from packages.autonomy.config import AUTONOMY_DIR
+        from packages.autonomy.state import LifecycleState
+        lock_path = AUTONOMY_DIR / "cycle.lock"
+        AUTONOMY_DIR.mkdir(parents=True, exist_ok=True)
+        fh = open(lock_path, "a+")
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            print("cycle in progress — cannot converge now (lock held)")
+            return
+        state = LifecycleState()
+        d = state.get()
+        obj_id = a.objective or (d.get("accepted", {}) or {}).get("objective")
+        if not obj_id:
+            print("no objective to converge")
+            return
+        state.mark_converged(obj_id, {
+            "converged_at": __import__("time").time(),
+            "generation": (d.get("accepted", {}) or {}).get("generation"),
+            "reason": "admin converge",
+            "metrics": (d.get("accepted", {}) or {}).get("evals", {}),
+        })
+        fcntl.flock(fh, fcntl.LOCK_UN); fh.close()
+        print(json.dumps({"converged": obj_id, "recipe_rung": state.recipe_rung()}, indent=2))
+
+
+def main():
+    args = sys.argv[1:]
+    if not args: print(__doc__); return
+    cmd, rest = args[0], args[1:]
+    if cmd in ("ledger-publish", "ledger-fetch", "ledger-chat", "ledger-rebuild"):
+        cmd_ledger(cmd, *rest)
+        return
+    if cmd == "report-card":
+        cmd_report_card(*rest)
+        return
+    if cmd == "chat-probe":
+        cmd_chat_probe(*rest)
+        return
+    {"doctor": cmd_doctor, "start": cmd_start, "stop": cmd_stop, "status": cmd_status,
+     "logs": lambda: cmd_logs(*rest), "train": lambda: cmd_train(*rest),
+     "autonomy": lambda: cmd_autonomy(*rest),
+     "adopt-base": lambda: cmd_adopt_base(*rest),
+     "generate": lambda: cmd_generate(*rest)}.get(cmd, lambda: print(f"unknown command {cmd}"))()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLAB — live</title>
+<link rel="stylesheet" href="/static/slab.css?v=1221a"><link rel="stylesheet" href="/static/style.css?v=1221a">
+</head>
+<body>
+<header class="site-header">
+<pre class="logo" aria-label="SLAB">
+███████╗██╗      █████╗ ██████╗
+██╔════╝██║     ██╔══██╗██╔══██╗
+███████╗██║     ███████║██████╔╝
+╚════██║██║     ██╔══██║██╔══██╗
+███████║███████╗██║  ██║██████╔╝
+╚══════╝╚══════╝╚═╝  ╚═╝╚═════╝</pre>
+<p class="tag">a language model whose brain lives on solana<span class="cursor">█</span></p>
+<pre class="bar" aria-hidden="true">░▒▓█████████████████████████████▓▒░</pre>
+<nav class="top" aria-label="Main navigation"><a href="/">chat</a><a href="/static/chain.html">scan</a><a href="/static/explore.html">explore</a><a href="/static/learning.html">learning</a><a href="/static/genesis.html">genesis</a><a href="/static/onchain.html">on-chain</a></nav><script id="navcenter">(()=>{const n=document.querySelector(".site-header .top"),a=n&&n.querySelector(".on");if(a)n.scrollLeft=a.offsetLeft-n.offsetLeft-16;})()</script><span id="health" class="health">checking…</span>
+</header>
+
+<main>
+  <section class="panel" id="p-status">
+    <h2>Status</h2>
+    <div class="grid">
+      <div><label>Generation</label><b id="st-gen">—</b></div>
+      <div><label>Params (exact)</label><b id="st-params">—</b></div>
+      <div><label>Step</label><b id="st-step">—</b></div>
+      <div><label>Train loss</label><b id="st-loss">—</b></div>
+      <div><label>Val loss</label><b id="st-val">—</b></div>
+      <div><label>Tokens</label><b id="st-tokens">—</b></div>
+    </div>
+    <div class="controls">
+      <button id="btn-start">Start training</button>
+      <button id="btn-stop" class="danger">Stop (graceful)</button>
+      <span id="ctl-msg"></span>
+    </div>
+  </section>
+
+  <section class="panel" id="p-gpu">
+    <h2>GPU (real NVML)</h2>
+    <div class="grid">
+      <div><label>Name</label><b id="g-name">—</b></div>
+      <div><label>Utilization</label><b id="g-util">—</b></div>
+      <div><label>Temp</label><b id="g-temp">—</b></div>
+      <div><label>Power</label><b id="g-power">—</b></div>
+      <div><label>VRAM used / total</label><b id="g-vram">—</b></div>
+    </div>
+  </section>
+
+  <section class="panel wide" id="p-chart">
+    <h2>Training & validation loss</h2>
+    <canvas id="loss-chart" width="900" height="220"></canvas>
+  </section>
+
+  <section class="panel wide" id="p-chat">
+    <h2>Talk to SLAB <small>(local inference on this machine — not a cloud API)</small></h2>
+    <div id="chat-log" class="chat"></div>
+    <form id="chat-form">
+      <input id="chat-in" type="text" placeholder="Once upon a time," autocomplete="off">
+      <button type="submit">Generate</button>
+      <span id="chat-stats"></span>
+    </form>
+  </section>
+
+  <section class="panel wide" id="p-events">
+    <h2>Live events <small id="sse-state">connecting…</small></h2>
+    <ul id="events"></ul>
+  </section>
+</main>
+<script src="/static/app.js?v=1221a"></script>
+</body>
+</html>

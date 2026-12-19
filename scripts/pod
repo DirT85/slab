@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Desktop-side helper for a rented RunPod GPU. Needs the pod's SSH over exposed TCP
+# (RunPod "Connect" -> "SSH over exposed TCP": root@IP -p PORT).
+#
+#   scripts/pod send  IP PORT              copy the SLAB code to /workspace/slab
+#   scripts/pod start IP PORT [HOURS]      start prepare+train in the background (survives disconnects)
+#   scripts/pod watch IP PORT              show progress (last log lines + newest history row)
+#   scripts/pod sync  IP PORT              mirror the pod's history.jsonl every minute (Learning page)
+#   scripts/pod fetch IP PORT              download the newest checkpoint to checkpoints/$DEST/
+#
+# Nothing here touches money: renting and stopping the pod is done by the owner in RunPod.
+set -euo pipefail
+cmd=${1:?send|start|watch|fetch}; ip=${2:?pod IP}; port=${3:?pod SSH port}
+root=$(cd "$(dirname "$0")/.." && pwd)
+DEST=${POD_DEST:-web235m-pod}   # local folder under checkpoints/ for this run
+SSH=(ssh -p "$port" -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 "root@$ip")
+
+case $cmd in
+  send)
+    tar -C "$root" --exclude=.venv --exclude=data --exclude=checkpoints --exclude=artifacts \
+        --exclude=run --exclude=experiments --exclude='__pycache__' --exclude=.git -czf - . \
+      | "${SSH[@]}" 'mkdir -p /workspace/slab && tar -C /workspace/slab -xzf - && echo "code at /workspace/slab"'
+    # reuse SLAB's existing 32k web tokenizer so the pod skips tokenizer training
+    tok="$root/data/fineweb/slab-bpe-32k-web.json"
+    [ -f "$tok" ] && "${SSH[@]}" 'mkdir -p /workspace/fineweb && cat > /workspace/fineweb/slab-bpe-32k-web.json' < "$tok" \
+      && echo "tokenizer copied"
+    ;;
+  sync)
+    dest="$root/checkpoints/$DEST"; mkdir -p "$dest"
+    while true; do
+      "${SSH[@]}" -o ConnectTimeout=20 'cat /workspace/run/history.jsonl 2>/dev/null' > "$dest/.h.tmp" 2>/dev/null \
+        && [ -s "$dest/.h.tmp" ] && ! cmp -s "$dest/.h.tmp" "$dest/history.jsonl" && mv "$dest/.h.tmp" "$dest/history.jsonl"
+      sleep 60
+    done
+    ;;
+  start)
+    hours=${4:-7}; files=${5:-7}; preset=${6:-web-235m}; lr=${7:-6e-4}
+    "${SSH[@]}" "cd /workspace/slab && nohup bash scripts/pretrain-pod.sh $hours $files $preset $lr > /workspace/logs-run.out 2>&1 &
+                 sleep 2; echo started; tail -3 /workspace/logs-run.out"
+    ;;
+  watch)
+    "${SSH[@]}" 'tail -4 /workspace/logs-run.out 2>/dev/null; echo; tail -1 /workspace/run/history.jsonl 2>/dev/null;
+                 nvidia-smi --query-gpu=name,utilization.gpu,memory.used,temperature.gpu --format=csv,noheader'
+    ;;
+  fetch)
+    dir=$("${SSH[@]}" 'ls -d /workspace/run/step_* | tail -1')
+    dest="$root/checkpoints/$DEST/$(basename "$dir")"
+    mkdir -p "$dest"
+    "${SSH[@]}" "tar -C '$dir' -cf - ." | tar -C "$dest" -xf -
+    "${SSH[@]}" 'cat /workspace/run/history.jsonl' > "$root/checkpoints/$DEST/history.jsonl"
+    # point the checkpoint at its own tokenizer copy (absolute path on this machine)
+    python3 - "$dest" <<'EOF'
+import json, sys, pathlib
+d = pathlib.Path(sys.argv[1]); m = json.loads((d / "meta.json").read_text())
+m["tokenizer_path"] = str(d / m["tokenizer_file"]); (d / "meta.json").write_text(json.dumps(m, indent=2))
+print("fetched", d, "step", m["step"], "tokens", m.get("tokens_seen"))
+EOF
+    ;;
+  *) echo "unknown command $cmd" >&2; exit 2 ;;
+esac

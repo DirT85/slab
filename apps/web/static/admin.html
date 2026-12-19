@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SLAB admin</title><link rel="stylesheet" href="/static/slab.css?v=1221a">
+<style>
+.box{border:1px solid var(--grey);padding:12px;margin:10px 0}
+#plan-fields fieldset{border:0;padding:0;display:grid;grid-template-columns:2fr 1fr auto;gap:8px;align-items:center;min-width:0}
+#plan-fields legend{color:var(--teal)}
+#plan-fields input[type=checkbox]{width:20px;display:block;accent-color:var(--green)}
+input{background:#0b0f16;color:var(--text);border:1px solid var(--grey);font:inherit;padding:8px;width:100%;box-sizing:border-box;margin:4px 0 10px}
+button{background:none;color:var(--green);border:1px solid var(--green);font:inherit;padding:8px 14px;margin:4px 8px 4px 0;cursor:pointer}
+button.warn{color:var(--red);border-color:var(--red)} button:disabled{opacity:.4}
+.k{color:var(--dim)} .ok{color:var(--green)} .bad{color:var(--red)} #msg{min-height:1.5em}
+</style></head><body class="admin-page"><header class="site-header">
+<pre class="logo" aria-label="SLAB">
+███████╗██╗      █████╗ ██████╗
+██╔════╝██║     ██╔══██╗██╔══██╗
+███████╗██║     ███████║██████╔╝
+╚════██║██║     ██╔══██║██╔══██╗
+███████║███████╗██║  ██║██████╔╝
+╚══════╝╚══════╝╚═╝  ╚═╝╚═════╝</pre>
+<p class="tag">a language model whose brain lives on solana<span class="cursor">█</span></p>
+<pre class="bar" aria-hidden="true">░▒▓█████████████████████████████▓▒░</pre>
+<nav class="top" aria-label="Main navigation"><a href="/">chat</a><a href="/static/chain.html">scan</a><a href="/static/explore.html">explore</a><a href="/static/learning.html">learning</a><a href="/static/genesis.html">genesis</a><a href="/static/onchain.html">on-chain</a><a href="/static/admin.html" class="on" aria-current="page">admin</a></nav><script id="navcenter">(()=>{const n=document.querySelector(".site-header .top"),a=n&&n.querySelector(".on");if(a)n.scrollLeft=a.offsetLeft-n.offsetLeft-16;})()</script>
+</header>
+<main style="max-width:720px;margin:0 auto;padding:16px">
+<h2>--[ slab admin ]--</h2>
+<section id="login" class="box" hidden>
+  <div class="k">username</div><input id="u" autocomplete="username">
+  <div class="k">password</div><input id="p" type="password" autocomplete="current-password">
+  <button id="go">log in</button>
+</section>
+<section id="panel" hidden>
+  <div class="box" id="brain"></div>
+  <h2>--[ lessons ]--</h2><div class="box"><div id="lessons"></div>
+    <button id="pause" class="warn">pause lessons</button><button id="resume">resume lessons</button></div>
+  <h2>--[ public site ]--</h2><div class="box"><div id="public"></div>
+    <button id="fon">go public</button><button id="foff" class="warn">kill switch: go private</button></div>
+  <h2>--[ services ]--</h2><div class="box" id="services"></div>
+  <h2>--[ plans · devnet ]--</h2>
+  <form class="box" id="plans">
+    <div id="plan-fields"></div>
+    <button id="save-plans" disabled>save plans</button>
+    <span id="plan-status" role="status"></span>
+  </form>
+  <button id="out">log out</button>
+</section>
+<div id="msg"></div><div class="eof">_</div>
+</main><script src="/static/admin.js?v=1221a"></script></body></html>

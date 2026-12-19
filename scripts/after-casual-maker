@@ -1,0 +1,8 @@
+#!/bin/bash
+# after the slang maker stops: add its chats to the study pile, free the GPU, restart lessons
+cd "$(dirname "$0")/.."
+while systemctl --user is-active -q slab-casual-maker; do sleep 60; done
+.venv/bin/python -m packages.datasets.chat_casual process >> run/casual-maker.log 2>&1
+~/.lmstudio/bin/lms unload --all
+rm -f run/autonomy/off_reason.txt
+systemctl --user start slab-autonomy

@@ -1,0 +1,14 @@
+[Unit]
+Description=SLAB autonomous learning cycle (Nervous System)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/slab
+ExecStart=%h/slab/.venv/bin/python -m apps.autonomy
+Restart=always
+RestartSec=30
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

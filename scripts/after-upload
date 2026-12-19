@@ -1,0 +1,8 @@
+#!/bin/bash
+# once the devnet brain upload finishes: rebuild it from Solana once, then restart the site so on-chain chat loads it
+cd "$(dirname "$0")/.."
+UID_=ba758ad2c76a309f
+while systemctl --user is-active -q slab-ledger-236m; do sleep 60; done
+python3 -c "import json,sys;s=json.load(open('run/ledger/$UID_.json'));sys.exit(0 if s.get('status')=='done' and s.get('registry_address') else 1)" || { echo "upload not done; no rebuild" >> run/rebuild.log; exit 1; }
+scripts/slab ledger-rebuild --upload-id $UID_ >> run/rebuild.log 2>&1
+systemctl --user restart slab-dashboard slab-public

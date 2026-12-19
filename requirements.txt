@@ -1,0 +1,16 @@
+# Python 3.12. Exact versions SLAB is tested with.
+# No NVIDIA GPU? Install CPU torch first:
+#   pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+torch==2.11.0
+numpy==2.5.5
+tokenizers==0.23.3
+safetensors==0.8.0
+fastapi==0.168.1
+starlette==1.10.0
+uvicorn[standard]==0.57.0
+pydantic==2.14.4
+requests==2.34.2
+solders==0.29.0
+pyarrow==26.0.1
+nvidia-ml-py==13.620.70
+pytest==9.2.0

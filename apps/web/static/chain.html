@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLAB — Scan</title>
+<link rel="stylesheet" href="/static/slab.css?v=1221a"><link rel="stylesheet" href="/static/style.css?v=1221a">
+<link rel="stylesheet" href="/static/chain.css?v=1221a">
+<link rel="stylesheet" href="/static/forensics.css?v=1221a">
+<link rel="stylesheet" href="/static/bubble.css?v=1221a">
+</head>
+<body>
+<header class="site-header">
+<pre class="logo" aria-label="SLAB">
+███████╗██╗      █████╗ ██████╗
+██╔════╝██║     ██╔══██╗██╔══██╗
+███████╗██║     ███████║██████╔╝
+╚════██║██║     ██╔══██║██╔══██╗
+███████║███████╗██║  ██║██████╔╝
+╚══════╝╚══════╝╚═╝  ╚═╝╚═════╝</pre>
+<p class="tag">a language model whose brain lives on solana<span class="cursor">█</span></p>
+<pre class="bar" aria-hidden="true">░▒▓█████████████████████████████▓▒░</pre>
+<nav class="top" aria-label="Main navigation"><a href="/">chat</a><a href="/static/chain.html" class="on" aria-current="page">scan</a><a href="/static/explore.html">explore</a><a href="/static/learning.html">learning</a><a href="/static/genesis.html">genesis</a><a href="/static/onchain.html">on-chain</a></nav><script id="navcenter">(()=>{const n=document.querySelector(".site-header .top"),a=n&&n.querySelector(".on");if(a)n.scrollLeft=a.offsetLeft-n.offsetLeft-16;})()</script>
+</header>
+
+<main class="scan">
+  <form id="scan-form">
+    <input id="scan-input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="500" required
+           aria-label="Paste a token, wallet, or ask a question" placeholder="Paste a token, wallet, or ask a question">
+    <button>Scan</button>
+  </form>
+  <div id="recent" class="chips" hidden></div>
+  <div id="status" role="status"></div>
+  <div id="result"></div>
+  <footer>AI can make mistakes · never financial advice</footer>
+</main>
+<script type="module" src="/static/chain.js?v=1221a"></script>
+</body></html>

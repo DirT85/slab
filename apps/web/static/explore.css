@@ -1,0 +1,33 @@
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--dim); }
+.dot.ok { background: var(--emerald); } .dot.bad { background: var(--red); } .dot.off { background: #333a4d; }
+.credit-summary { padding: 10px 12px; border: 1px solid var(--border); border-radius: 4px; color: var(--dim); overflow-wrap: anywhere; }
+.credit-warnings { color: #f59e0b; margin: 8px 0; font-size: 12px; }
+.table-scroll { overflow-x: auto; max-width: 100%; }
+th { white-space:nowrap; }
+td { overflow-wrap:normal; }
+
+.feed-info { color:var(--dim); margin-bottom:8px; font-size:12px; }
+summary { cursor:pointer; }
+.live-item { position:relative; display:flex; flex-wrap:wrap; align-items:center; border-top:1px solid var(--grey); }
+.live-item > .dim { margin-right:88px; font-size:12px; }
+.token { display:flex; align-items:center; gap:12px; flex:1; min-width:0; min-height:44px; margin-right:8px; }
+.token strong { color:var(--green); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.token span { font-size:12px; white-space:nowrap; }
+.token .analysis { margin-left:16px; color:var(--text); overflow:hidden; text-overflow:ellipsis; }
+.live-item details { width:100%; }
+.live-item summary { position:absolute; top:0; right:0; line-height:44px; color:var(--teal); font-size:12px; }
+.live-item details[open] { padding:4px 0 12px; }
+.identity { display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+.identity img { flex:none; object-fit:cover; }
+.pager:not([hidden]) { display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--grey); padding-top:10px; }
+@media(max-width:720px) {
+  h2 small { display:block; margin-top:3px; }
+  h2:has(small)::before { content:"-- "; }
+  h2:has(small)::after { content:none; }
+  .token .analysis { display:none; }
+  .token { gap:6px; }
+  .token span,.live-item > .dim,.pager { font-size:11px; }
+  .live-item > .dim { margin-right:76px; }
+  .pager button { padding:6px 10px; }
+  canvas { height:130px; }
+}
